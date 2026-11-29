@@ -1,0 +1,37 @@
+{
+  "name": "flash-sale",
+  "private": true,
+  "version": "1.0.0",
+  "description": "High-throughput flash sale system (Express, React, MongoDB, Redis, SQS)",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "infra:up": "docker compose up -d --wait mongo redis elasticmq",
+    "infra:down": "docker compose down",
+    "stack:up": "docker compose up -d --build --wait",
+    "stress:up": "docker compose -f docker-compose.yml -f docker-compose.stress.yml up -d --build --wait",
+    "sale:reset": "docker compose exec -T api1 node dist/scripts/resetSale.js",
+    "stress": "docker compose -f docker-compose.yml -f docker-compose.stress.yml run --rm k6 run /scripts/prepare-riders.js && docker compose -f docker-compose.yml -f docker-compose.stress.yml run --rm k6 run /scripts/purchase-storm.js",
+    "stress:verify": "docker compose exec -T api1 node dist/scripts/verifySale.js",
+    "format:check": "prettier --check .",
+    "orders:redrive": "docker compose exec -T api1 node dist/scripts/redriveDlq.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "type": "module"
+}

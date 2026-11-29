@@ -1,0 +1,29 @@
+# Stress-test overlay:
+#   docker compose -f docker-compose.yml -f docker-compose.stress.yml up -d --build --wait
+# All k6 traffic comes from one container IP, so the per-IP rate limit is disabled here
+# (in production this protection lives at the edge, e.g. AWS WAF).
+x-stress-env: &stress-env
+  RATE_LIMIT_ENABLED: 'false'
+  LOG_LEVEL: warn
+
+services:
+  api1:
+    environment: *stress-env
+  api2:
+    environment: *stress-env
+  worker:
+    environment: *stress-env
+
+  k6:
+    image: grafana/k6:1.8.3
+    profiles: ['stress']
+    volumes: ['./stress:/scripts:ro', './stress/.out:/out']
+    environment:
+      BASE_URL: http://web
+      STOCK: ${SALE_STOCK:-100}
+      USERS: ${STRESS_USERS:-5000}
+      RATE: ${STRESS_RATE:-1000}
+    command: ['run', '/scripts/purchase-storm.js']
+    # `npm run stress` runs prepare-riders.js (verify phase) first, then this.
+    depends_on:
+      web: { condition: service_started }
